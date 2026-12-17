@@ -26,11 +26,37 @@ fn vs_main(@builtin(vertex_index) vi: u32) -> VertexOutput {
 
 @group(0) @binding(0) var<uniform> screen: Screen;  
 
+fn get_ray(x: f32, y: f32) -> vec3<f32> {
+    var p = vec3<f32>(x, y, 0.0);
+    var ray = p - vec3<f32>(0.0, 0.0, 1.0);
+    return normalize(ray);
+}
+
+fn sdf(p: vec3<f32>) -> f32 {
+    return length(p);
+}
+
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
-    var x = 2 * (screen.height / (screen.width * screen.width)) * pos.x - screen.height / screen.width;
+    var x = 2 * pos.x / (screen.height) -  screen.width / screen.height;
     var y = -2 * pos.y / screen.height + 1; 
 
-    return vec4<f32>(x + 1.0, y + 1.0, 0.8, 1.0);
+    var maxit = 80;
+
+    var p = vec3<f32>(0,0,1);
+    var ray = get_ray(x, y);
+    var iters = 0;
+
+    for (var i = 0; i < maxit; i++) {
+        if sdf(p) < 0.4 {
+            iters = i;
+            break;
+        }
+        p = p + 0.05 * ray;
+    }
+
+    var c = f32(iters) / f32(maxit);
+
+    return vec4<f32>(c, c, c, 1.0);
 } 
