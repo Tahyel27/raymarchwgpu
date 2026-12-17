@@ -47,16 +47,17 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     var p = vec3<f32>(0,0,1);
     var ray = get_ray(x, y);
     var iters = 0;
+    var c: f32;
 
     for (var i = 0; i < maxit; i++) {
         if sdf(p) < 0.4 {
-            iters = i;
+            c = p.z;
             break;
         }
-        p = p + 0.05 * ray;
+        p = p + 0.01 * ray;
     }
 
-    var c = f32(iters) / f32(maxit);
+    //c = f32(iters) / f32(maxit);
 
     return vec4<f32>(c, c, c, 1.0);
 } 
