@@ -247,6 +247,9 @@ impl State {
             self.surface.configure(&self.device, &self.config);
 
             //update the camera if used
+            self.screen.height = height as f32;
+            self.screen.width = width as f32;
+            self.queue.write_buffer(&self.screen_buffer, 0, bytemuck::cast_slice(&[self.screen]));
         }
         self.window.request_redraw();
     }
