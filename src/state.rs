@@ -3,6 +3,13 @@ use std::sync::Arc;
 use wgpu::{ util::DeviceExt};
 use winit::{event::{ElementState, MouseButton}, keyboard::KeyCode, window::Window};
 
+#[repr(C)]
+#[derive(Default, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct ScreenUniform {
+    height: f32,
+    width: f32
+}
+
 pub struct State{
     window: Arc<Window>,
     is_configured: bool,
@@ -12,7 +19,10 @@ pub struct State{
     config: wgpu::SurfaceConfiguration,
 
     render_pipeline: wgpu::RenderPipeline,
-    index_buffer: wgpu::Buffer
+    index_buffer: wgpu::Buffer,
+    bg: wgpu::BindGroup,
+    screen: ScreenUniform,
+    screen_buffer: wgpu::Buffer
 }
 
 impl State {
@@ -69,6 +79,40 @@ impl State {
             usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
         });
 
+        let screen = ScreenUniform{ height: config.height as f32, width: config.width as f32};
+        let screen_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor{
+            label: Some("screen buffer"),
+            contents: bytemuck::cast_slice(&[screen]),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST
+        });
+
+        let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor{
+            label: Some("bgl"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry{
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer { 
+                        ty: wgpu::BufferBindingType::Uniform, 
+                        has_dynamic_offset: false, 
+                        min_binding_size: None 
+                    },
+                    count: None,
+                }
+            ] 
+        });
+
+        let bg = device.create_bind_group(&wgpu::BindGroupDescriptor{
+            label: Some("bg"),
+            layout: &bgl,
+            entries: &[
+                wgpu::BindGroupEntry{
+                    binding: 0,
+                    resource: wgpu::BindingResource::Buffer(screen_buffer.as_entire_buffer_binding()),
+                }
+            ]
+        });
+
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor{
             label: Some("shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
@@ -76,7 +120,7 @@ impl State {
 
         let render_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor{
             label: Some("Render pipeline layout"),
-            bind_group_layouts: &[],
+            bind_group_layouts: &[Some(&bgl)],
             immediate_size: 0,
         });
 
@@ -125,7 +169,10 @@ impl State {
             config,
 
             render_pipeline,
-            index_buffer
+            index_buffer,
+            bg,
+            screen,
+            screen_buffer
         }
     }
 
@@ -178,6 +225,7 @@ impl State {
             });
 
             render_pass.set_pipeline(&self.render_pipeline);
+            render_pass.set_bind_group(0, &self.bg, &[]);
             render_pass.set_index_buffer(self.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
             render_pass.draw_indexed(0..6, 0, 0..1);
         }
