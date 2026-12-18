@@ -19,6 +19,12 @@ struct MousePosition {
     y: f32
 }
 
+#[repr(C)]
+#[derive(Default, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct GlobalData {
+    t: f32
+}
+
 pub struct State{
     window: Arc<Window>,
     is_configured: bool,
@@ -34,7 +40,10 @@ pub struct State{
     screen_buffer: wgpu::Buffer,
     colormap_buffer: wgpu::Buffer,
     mouse_position: MousePosition,
-    mouse_buffer: wgpu::Buffer
+    mouse_buffer: wgpu::Buffer,
+    global_buffer: wgpu::Buffer,
+
+    start_time: std::time::Instant
 }
 
 impl State {
@@ -111,6 +120,14 @@ impl State {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 
+        let global_data = GlobalData::default();
+
+        let global_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor{
+            label: Some("global data"),
+            contents: bytemuck::cast_slice(&[global_data]),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::UNIFORM,
+        });
+
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor{
             label: Some("bgl"),
             entries: &[
@@ -143,6 +160,16 @@ impl State {
                         min_binding_size: None 
                     },
                     count: None,
+                },
+                wgpu::BindGroupLayoutEntry{
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer { 
+                        ty: wgpu::BufferBindingType::Uniform, 
+                        has_dynamic_offset: false, 
+                        min_binding_size: None 
+                    },
+                    count: None,
                 }
             ] 
         });
@@ -162,6 +189,10 @@ impl State {
                 wgpu::BindGroupEntry{
                     binding: 2,
                     resource: wgpu::BindingResource::Buffer(mouse_buffer.as_entire_buffer_binding())
+                },
+                wgpu::BindGroupEntry{
+                    binding: 3,
+                    resource: wgpu::BindingResource::Buffer(global_buffer.as_entire_buffer_binding())
                 }
             ]
         });
@@ -211,7 +242,7 @@ impl State {
             cache: None,
         });
 
-
+        let start_time = std::time::Instant::now();
 
         Self { 
             window,
@@ -228,7 +259,10 @@ impl State {
             screen_buffer,
             colormap_buffer,
             mouse_position,
-            mouse_buffer
+            mouse_buffer,
+            global_buffer,
+
+            start_time
         }
     }
 
@@ -294,6 +328,11 @@ impl State {
 
     pub fn update(&mut self) {
         self.queue.write_buffer(&self.mouse_buffer, 0, bytemuck::cast_slice(&[self.mouse_position]));
+        let t = self.start_time.elapsed().as_secs_f32();
+        let glob_data = GlobalData {
+            t,
+        };
+        self.queue.write_buffer(&self.global_buffer, 0, bytemuck::cast_slice(&[glob_data]));
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {

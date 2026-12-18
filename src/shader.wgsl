@@ -15,6 +15,10 @@ struct Colormap {
     d: vec4<f32>,
 }
 
+struct GlobalData {
+    t: f32
+}
+
 @vertex
 fn vs_main(@builtin(vertex_index) vi: u32) -> VertexOutput {
     var vertices = array<vec3<f32>, 4>(
@@ -37,6 +41,8 @@ var<uniform> screen: Screen;
 var<uniform> colormap_data: Colormap;
 @group(0) @binding(2)
 var<uniform> mouse_pos: vec2<f32>;
+@group(0) @binding(3)
+var<uniform> glob: GlobalData;  
 
 //INSPO: https://iquilezles.org/articles/palettes/
 fn palette(value: f32, a: vec3<f32>, b: vec3<f32>, c: vec3<f32>, d: vec3<f32>) -> vec3<f32> {
@@ -90,7 +96,8 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     var maxit = 40;
 
     //var p = vec3<f32>(1.0 - mouse_pos.x, mouse_pos.y, 2);
-    var p = vec3<f32>(0.0, 0.0, 2);
+    var start_z = 2 - glob.t;
+    var p = vec3<f32>(0.0, 0.0, start_z);
     var ray = get_camera_ray(pos.x, pos.y, 1.5);
     var total_dist = 0.0;
     var iters = 0;
@@ -101,7 +108,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         var tang_xy = vec2f(p.y,p.x);
         var r_xy = length(p.xy);
         var phi = atan2(p.x, p.y);
-        var phi_t = phi + (mouse_pos.y - 0.5)*0.5*p.z;
+        var phi_t = phi + (mouse_pos.y - 0.5)*0.5*(p.z - start_z);
         var pt = vec3<f32>(r_xy*cos(phi_t), r_xy*sin(phi_t), p.z);
         //var shift_x = -0.2 * (mouse_pos.y - 0.5) * sin(0.35 * p.z) * r_xy;
         //var shift_y = 0.2 * (mouse_pos.y - 0.5) * cos(0.35 * p.z) * r_xy;
@@ -126,7 +133,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     //c = modf(p.z).fract + 1.0 - total_dist * 0.05;
 
-    c = f32(iters) / (1. * f32(maxit)) + total_dist * 0.05;
+    c = f32(iters) / (0.02 * f32(maxit)) + total_dist * 0.05;
 
     //return vec4<f32>(c, c, c, 1.0);
     return vec4<f32>(colormap(c), 1.0);
