@@ -108,7 +108,7 @@ impl State {
         });
         let colormap_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor{
             label: Some("colormap buffer"),
-            contents: bytemuck::cast_slice(&[ColormapUnfirom::from_colormap(&Colormap::palette_purple_orange())]),
+            contents: bytemuck::cast_slice(&[ColormapUnfirom::from_colormap(&Colormap::red_green())]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 

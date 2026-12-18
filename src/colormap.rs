@@ -42,6 +42,15 @@ impl Colormap {
             d: wgpu::Color{ r: 0.5, g: 0.2, b: 0.25, a: 1.0 },
         }
     }
+
+    pub fn red_green() -> Self {
+        Self { 
+            a: wgpu::Color{ r: 0.8, g: 0.5, b: 0.4, a: 1.0 },
+            b: wgpu::Color{ r: 0.2, g: 0.4, b: 0.2, a: 1.0 },
+            c: wgpu::Color{ r: 2.0, g: 1.0, b: 1.0, a: 1.0 },
+            d: wgpu::Color{ r: 0.5, g: 0.2, b: 0.25, a: 1.0 },
+        }
+    }
 }
 
 impl ColormapUnfirom {

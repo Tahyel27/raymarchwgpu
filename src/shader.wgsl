@@ -85,9 +85,9 @@ fn harmonic_mess(p: vec3<f32>) -> f32 {
 }
 
 fn sdf(p: vec3<f32>) -> f32 {
-    var tilty = sin(4*mouse_pos.x);
-    var tiltz = cos(4*mouse_pos.x);
-    return length(p - vec3<f32>(0.5, 0.5, 0.5)) + 0.011 * sin(80 * ((p.x-0.5)*tilty + (p.z-0.5)*tiltz)) - 0.2;
+    var tilty = sin(0.5*glob.t);
+    var tiltz = cos(0.5*glob.t);
+    return length(p - vec3<f32>(0.5, 0.5, 0.5)) + 0.011 * sin(80 * ((p.x-0.5)*tilty + (p.z-0.5)*tiltz)) - 0.3*(mouse_pos.x) - 0.1;
 }
 
 @fragment
@@ -133,7 +133,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     //c = modf(p.z).fract + 1.0 - total_dist * 0.05;
 
-    c = f32(iters) / (0.02 * f32(maxit)) + total_dist * 0.05;
+    c = f32(iters) / (4. * f32(maxit)) + total_dist * 0.05 - 0.3;
 
     //return vec4<f32>(c, c, c, 1.0);
     return vec4<f32>(colormap(c), 1.0);
