@@ -1,13 +1,22 @@
 use std::sync::Arc;
 
-use wgpu::{ util::DeviceExt};
+use wgpu::{ documentation::best_practices, util::DeviceExt};
 use winit::{event::{ElementState, MouseButton}, keyboard::KeyCode, window::Window};
+
+use crate::colormap::{Colormap, ColormapUnfirom};
 
 #[repr(C)]
 #[derive(Default, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct ScreenUniform {
     height: f32,
     width: f32
+}
+
+#[repr(C)]
+#[derive(Default, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct MousePosition {
+    x: f32,
+    y: f32
 }
 
 pub struct State{
@@ -22,7 +31,10 @@ pub struct State{
     index_buffer: wgpu::Buffer,
     bg: wgpu::BindGroup,
     screen: ScreenUniform,
-    screen_buffer: wgpu::Buffer
+    screen_buffer: wgpu::Buffer,
+    colormap_buffer: wgpu::Buffer,
+    mouse_position: MousePosition,
+    mouse_buffer: wgpu::Buffer
 }
 
 impl State {
@@ -37,7 +49,7 @@ impl State {
         let is_configured = true;
 
         let adapter = instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::None,
+            power_preference: wgpu::PowerPreference::HighPerformance,
             force_fallback_adapter: Default::default(),
             compatible_surface: Some(&surface),
             apply_limit_buckets: Default::default(),
@@ -85,12 +97,45 @@ impl State {
             contents: bytemuck::cast_slice(&[screen]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST
         });
+        let colormap_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor{
+            label: Some("colormap buffer"),
+            contents: bytemuck::cast_slice(&[ColormapUnfirom::from_colormap(&Colormap::palette_purple_orange())]),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+
+        let mouse_position = MousePosition::default();
+
+        let mouse_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor{
+            label: Some("mouse position"),
+            contents: bytemuck::cast_slice(&[mouse_position]),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
 
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor{
             label: Some("bgl"),
             entries: &[
                 wgpu::BindGroupLayoutEntry{
                     binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer { 
+                        ty: wgpu::BufferBindingType::Uniform, 
+                        has_dynamic_offset: false, 
+                        min_binding_size: None 
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry{
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer { 
+                        ty: wgpu::BufferBindingType::Uniform, 
+                        has_dynamic_offset: false, 
+                        min_binding_size: None 
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry{
+                    binding: 2,
                     visibility: wgpu::ShaderStages::FRAGMENT,
                     ty: wgpu::BindingType::Buffer { 
                         ty: wgpu::BufferBindingType::Uniform, 
@@ -109,6 +154,14 @@ impl State {
                 wgpu::BindGroupEntry{
                     binding: 0,
                     resource: wgpu::BindingResource::Buffer(screen_buffer.as_entire_buffer_binding()),
+                },
+                wgpu::BindGroupEntry{
+                    binding: 1,
+                    resource: wgpu::BindingResource::Buffer(colormap_buffer.as_entire_buffer_binding())
+                },
+                wgpu::BindGroupEntry{
+                    binding: 2,
+                    resource: wgpu::BindingResource::Buffer(mouse_buffer.as_entire_buffer_binding())
                 }
             ]
         });
@@ -172,7 +225,10 @@ impl State {
             index_buffer,
             bg,
             screen,
-            screen_buffer
+            screen_buffer,
+            colormap_buffer,
+            mouse_position,
+            mouse_buffer
         }
     }
 
@@ -237,7 +293,7 @@ impl State {
     }
 
     pub fn update(&mut self) {
-        //update the state
+        self.queue.write_buffer(&self.mouse_buffer, 0, bytemuck::cast_slice(&[self.mouse_position]));
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
@@ -255,7 +311,8 @@ impl State {
     }
 
     pub fn mouse_moved(&mut self, x: f64, y: f64) {
-        //mouse move logic
+        self.mouse_position.x = x as f32 / self.config.width as f32;
+        self.mouse_position.y = y as f32 / self.config.height as f32;
     }
 
     pub fn mouse_press_event(&mut self, _button: MouseButton) {

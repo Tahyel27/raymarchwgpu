@@ -1,4 +1,5 @@
 mod state;
+mod colormap;
 
 use std::sync::Arc;
 
