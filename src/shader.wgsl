@@ -70,7 +70,7 @@ fn harmonic_mess(p: vec3<f32>) -> f32 {
 fn sdf(p: vec3<f32>) -> f32 {
     var tilty = sin(4*mouse_pos.x);
     var tiltz = cos(4*mouse_pos.x);
-    return length(p - vec3<f32>(0.5, 0.5, 0.5)) + 0.015 * sin(50 * ((p.y-0.5)*tilty + (p.z-0.5)*tiltz)) - 0.15;
+    return length(p - vec3<f32>(0.5, 0.5, 0.5)) + 0.015 * sin(100 * ((p.x-0.5)*tilty + (p.z-0.5)*tiltz)) - 0.22;
 }
 
 @fragment
@@ -89,10 +89,16 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     for(var i = 0; i < maxit; i++) {
         //var pt = vec3<f32>(p.x, p.y, modf(p.z).fract);
-        var r_xy = sqrt(p.x * p.x + p.y * p.y);
-        var shift_x = -0.2 * (mouse_pos.y - 0.5) * sin(0.35 * p.z) * r_xy;
-        var shift_y = 0.2 * (mouse_pos.y - 0.5) * cos(0.35 * p.z) * r_xy;
-        var pt = vec3<f32>(p.x + shift_x, p.y + shift_y, p.z);
+        var tang_xy = vec2f(p.y,p.x);
+        var r_xy = length(p.xy);
+        var phi = atan2(p.x, p.y);
+        var phi_t = phi + (mouse_pos.y - 0.5)*0.5*p.z;
+        var pt = vec3<f32>(r_xy*cos(phi_t), r_xy*sin(phi_t), p.z);
+        //var shift_x = -0.2 * (mouse_pos.y - 0.5) * sin(0.35 * p.z) * r_xy;
+        //var shift_y = 0.2 * (mouse_pos.y - 0.5) * cos(0.35 * p.z) * r_xy;
+        //var shift_x = -0.2 * (mouse_pos.y - 0.5) * tang_xy.x * r_xy;
+        //var shift_y = 0.2 * (mouse_pos.y - 0.5) * tang_xy.y * r_xy;
+        //var pt = vec3<f32>(p.x + shift_x, p.y + shift_y, p.z);
         pt = fract(pt);
         var dist = sdf(pt);
 
