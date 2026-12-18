@@ -57,6 +57,17 @@ fn colormap(value: f32) -> vec3<f32> {
         );
 }
 
+//takes in frag coord
+fn get_camera_ray(x: f32, y: f32, f: f32) -> vec3<f32> {
+    var xs = 2 * x / (screen.height) - screen.width / screen.height;
+    var ys = -2 * y / screen.height + 1;
+
+    var p = vec3<f32>(xs, ys, 0.0);
+    var ray = p - vec3<f32>(0.0, 0.0, f);
+
+    return normalize(ray);
+}
+
 fn get_ray(x: f32, y: f32) -> vec3<f32> {
     var p = vec3<f32>(x, y, 0.0);
     var ray = p - vec3<f32>(0.0, 0.0, 1.0);
@@ -70,19 +81,17 @@ fn harmonic_mess(p: vec3<f32>) -> f32 {
 fn sdf(p: vec3<f32>) -> f32 {
     var tilty = sin(4*mouse_pos.x);
     var tiltz = cos(4*mouse_pos.x);
-    return length(p - vec3<f32>(0.5, 0.5, 0.5)) + 0.015 * sin(100 * ((p.x-0.5)*tilty + (p.z-0.5)*tiltz)) - 0.22;
+    return length(p - vec3<f32>(0.5, 0.5, 0.5)) + 0.011 * sin(80 * ((p.x-0.5)*tilty + (p.z-0.5)*tiltz)) - 0.2;
 }
 
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-    var x = 2 * pos.x / (screen.height) - screen.width / screen.height;
-    var y = -2 * pos.y / screen.height + 1;
 
     var maxit = 40;
 
     //var p = vec3<f32>(1.0 - mouse_pos.x, mouse_pos.y, 2);
     var p = vec3<f32>(0.0, 0.0, 2);
-    var ray = get_ray(x, y);
+    var ray = get_camera_ray(pos.x, pos.y, 1.5);
     var total_dist = 0.0;
     var iters = 0;
     var c: f32;
@@ -117,7 +126,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     //c = modf(p.z).fract + 1.0 - total_dist * 0.05;
 
-    c = f32(iters) / (2. * f32(maxit)) + total_dist * 0.05;
+    c = f32(iters) / (1. * f32(maxit)) + total_dist * 0.05;
 
     //return vec4<f32>(c, c, c, 1.0);
     return vec4<f32>(colormap(c), 1.0);
