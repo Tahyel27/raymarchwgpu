@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use wgpu::{ documentation::best_practices, util::DeviceExt};
-use winit::{event::{ElementState, MouseButton}, keyboard::KeyCode, window::Window};
+use winit::{event::{ElementState, MouseButton}, keyboard::KeyCode::{self, KeyF}, window::{Fullscreen, Window}};
 
 use crate::colormap::{Colormap, ColormapUnfirom};
 
@@ -379,7 +379,16 @@ impl State {
     }
 
     pub fn key_event(&mut self, key_code: KeyCode, state: ElementState) {
-        //key event
+        if key_code == KeyF && state.is_pressed() {
+            match self.window.fullscreen() {
+                Some(_) => {
+                    self.window.set_fullscreen(None);
+                },
+                None => {
+                    self.window.set_fullscreen(Some(Fullscreen::Borderless(None)));
+                },
+            }
+        }
     }
 
 }
