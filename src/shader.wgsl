@@ -31,19 +31,12 @@ fn vs_main(@builtin(vertex_index) vi: u32) -> VertexOutput {
     return out;
 }
 
-@group(0) @binding(0) var<uniform> screen: Screen;
-@group(0) @binding(1) var<uniform> colormap_data: Colormap;
-@group(0) @binding(2) var<uniform> mouse_pos: vec2<f32>;  
-
-fn get_ray(x: f32, y: f32) -> vec3<f32> {
-    var p = vec3<f32>(x, y, 0.0);
-    var ray = p - vec3<f32>(0.0, 0.0, 1.0);
-    return normalize(ray);
-}
-
-fn sdf(p: vec3<f32>) -> f32 {
-    return (length(p - vec3<f32>(0.5, 0.5, 0.5)) + 0.02 *mouse_pos.x * sin(100 * p.y) - 0.15 ) ;
-}
+@group(0) @binding(0)
+var<uniform> screen: Screen;
+@group(0) @binding(1)
+var<uniform> colormap_data: Colormap;
+@group(0) @binding(2)
+var<uniform> mouse_pos: vec2<f32>;
 
 //INSPO: https://iquilezles.org/articles/palettes/
 fn palette(value: f32, a: vec3<f32>, b: vec3<f32>, c: vec3<f32>, d: vec3<f32>) -> vec3<f32> {
@@ -64,6 +57,22 @@ fn colormap(value: f32) -> vec3<f32> {
         );
 }
 
+fn get_ray(x: f32, y: f32) -> vec3<f32> {
+    var p = vec3<f32>(x, y, 0.0);
+    var ray = p - vec3<f32>(0.0, 0.0, 1.0);
+    return normalize(ray);
+}
+
+fn harmonic_mess(p: vec3<f32>) -> f32 {
+    return sin(24. * p.x) + sin(91. * p.y) + sin(61. * p.z) + 0.5*sin(116. * p.x) + 0.3*sin(94. * p.y);
+}
+
+fn sdf(p: vec3<f32>) -> f32 {
+    var tilty = sin(4*mouse_pos.x);
+    var tiltz = cos(4*mouse_pos.x);
+    return length(p - vec3<f32>(0.5, 0.5, 0.5)) + 0.015 * sin(50 * ((p.y-0.5)*tilty + (p.z-0.5)*tiltz)) - 0.15;
+}
+
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     var x = 2 * pos.x / (screen.height) - screen.width / screen.height;
@@ -80,9 +89,9 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     for(var i = 0; i < maxit; i++) {
         //var pt = vec3<f32>(p.x, p.y, modf(p.z).fract);
-        var r_xy = sqrt(p.x*p.x + p.y*p.y);
-        var shift_x = -0.2*mouse_pos.y*sin(0.35*p.z)*r_xy;
-        var shift_y = 0.2*mouse_pos.y*cos(0.35*p.z)*r_xy;
+        var r_xy = sqrt(p.x * p.x + p.y * p.y);
+        var shift_x = -0.2 * (mouse_pos.y - 0.5) * sin(0.35 * p.z) * r_xy;
+        var shift_y = 0.2 * (mouse_pos.y - 0.5) * cos(0.35 * p.z) * r_xy;
         var pt = vec3<f32>(p.x + shift_x, p.y + shift_y, p.z);
         pt = fract(pt);
         var dist = sdf(pt);
@@ -102,7 +111,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     //c = modf(p.z).fract + 1.0 - total_dist * 0.05;
 
-    c = f32(iters) / ( 2. * f32(maxit)) + total_dist * 0.05;
+    c = f32(iters) / (2. * f32(maxit)) + total_dist * 0.05;
 
     //return vec4<f32>(c, c, c, 1.0);
     return vec4<f32>(colormap(c), 1.0);
