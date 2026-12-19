@@ -91,12 +91,12 @@ fn normal(p: vec3f) -> vec3f {
 
 fn normal_numeric(p: vec3f) -> vec3f {
     //interpolation simplex shape
-    const v1: vec3f = vec3f(1,1,1);
-    const v2: vec3f = vec3f(-1,1,-1);
-    const v3: vec3f = vec3f(1,-1,1);
-    const v4: vec3f = vec3f(1,-1,-1);
+    const v1: vec3f = vec3f(1,-1,-1);
+    const v2: vec3f = vec3f(-1,-1,1);
+    const v3: vec3f = vec3f(-1,1,-1);
+    const v4: vec3f = vec3f(1,1,1);
 
-    const h: f32 = 0.0001;
+    const h: f32 = 0.00001;
     
     //function values on scaled and shifted simplex
     var u1 = sdf(p + h*v1);
@@ -105,7 +105,7 @@ fn normal_numeric(p: vec3f) -> vec3f {
     var u4 = sdf(p + h*v4);
 
     //gradient of the lagrange interpolation on the simplex
-    return normalize((0.25/(h))*(u1*v1 + u2*v2 + u3*v3 + u4*v4));
+    return normalize(u1*v1 + u2*v2 + u3*v3 + u4*v4);
 }
 
 fn reflect(ray: vec3f, normal: vec3f) -> vec3<f32> {
