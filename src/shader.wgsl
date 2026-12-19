@@ -97,7 +97,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     //var p = vec3<f32>(1.0 - mouse_pos.x, mouse_pos.y, 2);
     var start_z = 2 - glob.t;
-    var p = vec3<f32>(0.0, 0.0, start_z);
+    var p = vec3<f32>(0.3*sin(0.8*glob.t), 0.12 * sin(0.5 * glob.t), start_z);
     var ray = get_camera_ray(pos.x, pos.y, 1.5);
     var total_dist = 0.0;
     var iters = 0;
@@ -133,7 +133,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     //c = modf(p.z).fract + 1.0 - total_dist * 0.05;
 
-    c = f32(iters) / (4. * f32(maxit)) + total_dist * 0.05 - 0.3;
+    c = f32(iters) / (2. * f32(maxit)) + total_dist * 0.05;
 
     //return vec4<f32>(c, c, c, 1.0);
     return vec4<f32>(colormap(c), 1.0);
