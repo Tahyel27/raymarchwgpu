@@ -108,7 +108,7 @@ impl State {
         });
         let colormap_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor{
             label: Some("colormap buffer"),
-            contents: bytemuck::cast_slice(&[ColormapUnfirom::from_colormap(&Colormap::red_green())]),
+            contents: bytemuck::cast_slice(&[ColormapUnfirom::from_colormap(&Colormap::palette_purple_orange())]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 
@@ -197,6 +197,11 @@ impl State {
             ]
         });
 
+        let vertex_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor{
+            label: Some("vertex shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("vertex.wgsl").into()),
+        });
+
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor{
             label: Some("shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
@@ -212,7 +217,7 @@ impl State {
             label: Some("render pipeline"),
             layout: Some(&render_pipeline_layout),
             vertex: wgpu::VertexState{
-                module: &shader,
+                module: &vertex_shader,
                 entry_point: Some("vs_main"),
                 compilation_options: Default::default(),
                 buffers: &[],
