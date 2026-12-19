@@ -86,12 +86,30 @@ fn ocean(p: vec3f) -> f32 {
     var theta = acos(p.z / length(p));
     var phi = sign(p.y) * acos(p.x / length(p.xy));
 
-    return r - 0.2 + 0.003 * sin(12. * theta + 0.8 * sin(14.6 * (phi + 0.2 * theta)))
-        + 0.00 * sin(11. * theta + 9 * phi);
+    return r - 0.3 + 0.00005 * sin(60. * theta + 5. * sin(71.6 * (phi + 0.2 * theta)))
+        + 0.00005 * sin(183. * theta + 113 * phi);
+}
+
+fn land(p: vec3f) -> f32 {
+    var r = length(p);
+    var theta = acos(p.z / length(p));
+    var phi = sign(p.y) * acos(p.x / length(p.xy));
+
+    var big_continent = smoothstep(0.9,0.95,theta)*1;
+    var small_continent = sin(8. * p.y + 9*p.z) + cos(12. * p.x + 6. * p.y );
+
+    var elevation = smoothstep(0.4,0.6,big_continent + small_continent)*0.008 ;
+
+    return r - 0.29 + elevation;
+}
+
+fn smin(a: f32, b: f32, k: f32) -> f32 {
+    var r = exp2(-a/k) + exp2(-b/k);
+    return -k*log2(r);
 }
 
 fn sdf(p: vec3f) -> f32 {
-    return ocean(p);
+    return smin(land(p),ocean(p),0.05);
 }
 
 fn normal(p: vec3f) -> vec3f {
@@ -163,17 +181,31 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
         var dist = sdf(pt);
 
-        if dist < 0.001 {
+        if dist < 0.0001 {
             //color = sky(reflect(ray, normal(p)));
             //lambert shading + ambient 0.05
             //var normal = normal(pt);
             var normal = normal_numeric(pt);
             var lambert = clamp(dot(normal, sun), 0.0, 1.0);
             var refl = reflect(ray, normal);
-            var specular = pow(max(dot(refl, sun), 0.0), 20.);
+            var specular = pow(max(dot(refl, sun), 0.0), 70.);
             var diffuse = clamp(lambert, 0.02, 1.0);
-            color = 0.8 * diffuse * vec4f(0.0, 0.02, 0.14, 1.0)
-                + 0.3 * specular * vec4f(1, 1, 1, 1);
+
+            var spec_fact = 0.8;
+
+            spec_fact = smoothstep(0.3428,0.3425,length(pt));
+
+            var diffuse_color: vec4f;
+
+            if length(pt) > 0.343 {
+                diffuse_color = vec4f(0.0, 0.2, 0.05, 1.0);
+            } else {
+                diffuse_color = vec4f(0.0, 0.02, 0.14, 1.0);
+            }
+
+
+            color = 0.8 * diffuse * diffuse_color + spec_fact * specular * vec4f(1, 1, 1, 1);
+
             break;
         }
 
