@@ -204,7 +204,7 @@ impl State {
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor{
             label: Some("shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("shader2.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(include_str!("planet.wgsl").into()),
         });
 
         let render_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor{
