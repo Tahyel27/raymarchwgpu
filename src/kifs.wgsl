@@ -88,6 +88,11 @@ fn rodriguez(normal: vec3f, v: vec3f, theta: f32) -> vec3f {
     return v * cos(theta) + cross(normal,v)*sin(theta) + normal * dot(normal, v)*(1 - cos(theta));
 }
 
+fn smin(a: f32, b: f32, k: f32) -> f32 {
+    var r = exp2(-a / k) + exp2(-b / k);
+    return -k * log2(r);
+}
+
 fn octahedron(point: vec3f, s: f32) -> f32 {
     var p = abs(point);
     var m = p.x+p.y+p.z-s;
@@ -110,19 +115,22 @@ fn octahedron(point: vec3f, s: f32) -> f32 {
 fn kifs(point: vec3f) -> f32 {
     var p = point;
 
-    var maxiters = 4;
+    var maxiters = 8;
 
     var scale = 1.0;
 
     var dist = length(p) - 1.0;
 
+    var n_rot = normalize(vec3f(1,1,1.5));
+
     for (var i = 0; i < maxiters; i++) {
         p = abs(p);
+        p = rodriguez(n_rot, p, glob.t*0.2);
         p = p - normalize(vec3f(1,1,1))*sqrt(2.);
         p = p * 2;
         scale = scale * 2;
         var sdf = length(p) - 1.0;
-        dist = min(dist, sdf/scale);
+        dist = smin(dist, sdf/scale,0.07);
     }
 
     return dist;
