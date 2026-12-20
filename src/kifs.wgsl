@@ -110,23 +110,19 @@ fn octahedron(point: vec3f, s: f32) -> f32 {
 fn kifs(point: vec3f) -> f32 {
     var p = point;
 
-    var maxiters = 20;
+    var maxiters = 4;
 
     var scale = 1.0;
 
-    var dist = octahedron(p - vec3f(0.1,0.1,0.1), 0.1) - 0.01;
+    var dist = length(p) - 1.0;
 
-    var n = normalize(vec3f(1.0,3.0,-0.2));
-
-    for (var it = 0; it < maxiters; it++) {
-        p = vec3f(abs(p.x),abs(p.y),abs(p.z));
-        p = rodriguez(n, p, -0.3);
-        //p = p + vec3f(0.2, 0.2, 0.2);
-        p = p - vec3f(0.5, 0.5, 0.5);
-        p = p * 0.8;
-        p = p + 0.8*vec3f(0.5, 0.5, 0.5);
-        scale = scale * 0.8;
-        dist = min(dist, (octahedron(p - vec3f(0.1, 0.1, 0.1), 0.1) - 0.01)/scale);
+    for (var i = 0; i < maxiters; i++) {
+        p = abs(p);
+        p = p - normalize(vec3f(1,1,1))*sqrt(2.);
+        p = p * 2;
+        scale = scale * 2;
+        var sdf = length(p) - 1.0;
+        dist = min(dist, sdf/scale);
     }
 
     return dist;
@@ -175,7 +171,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             vec3f(0.0, verts, vertc),
         );
 
-    var p = vec3f(0.0, 0.0, 1.0);
+    var p = vec3f(0.0, 0.0, 5.0);
     var ray = get_camera_ray(pos.x, pos.y, 1.5);
 
     p = rot_y * rot_x * p;
@@ -187,7 +183,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     var iters = 0;
     var cutoff = 100.;
 
-    var maxit = 100;
+    var maxit = 80;
 
     var color = vec4f(0, 0, 0, 0);
 
@@ -196,7 +192,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
         var dist = sdf(pt);
 
-        if dist < 0.001 {
+        if dist < 0.0001 {
             //color = sky(reflect(ray, normal(p)));
             //lambert shading + ambient 0.05
             //var normal = normal(pt);
@@ -223,8 +219,8 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     //var c = f32(iters - 10) /  f32(maxit);
     //return vec4f(c, c, c, 1.0);
 
-    var c = f32(iters) / (f32(maxit));
+    //var c = f32(iters) / (f32(maxit));
 
-    return vec4<f32>(colormap(c), 1.0);
-    //return color;
+    //return vec4<f32>(colormap(c), 1.0);
+    return color;
 }
