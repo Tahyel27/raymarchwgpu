@@ -88,6 +88,14 @@ fn rodriguez(normal: vec3f, v: vec3f, theta: f32) -> vec3f {
     return v * cos(theta) + cross(normal,v)*sin(theta) + normal * dot(normal, v)*(1 - cos(theta));
 }
 
+fn fold(n: vec3f, v: vec3f) -> vec3f {
+    if dot(n,v) < 0 {
+        return v - 2*dot(n,v)*n;
+    } else {
+        return v;
+    }
+}
+
 fn smin(a: f32, b: f32, k: f32) -> f32 {
     var r = exp2(-a / k) + exp2(-b / k);
     return -k * log2(r);
@@ -115,22 +123,24 @@ fn octahedron(point: vec3f, s: f32) -> f32 {
 fn kifs(point: vec3f) -> f32 {
     var p = point;
 
-    var maxiters = 8;
+    var maxiters = 6;
 
     var scale = 1.0;
 
-    var dist = length(p) - 1.0;
+    var dist = octahedron(p, 1.0) - 0.05;
 
     var n_rot = normalize(vec3f(1,1,1.5));
+    var n_fold = normalize(vec3f(1,1,-1));
 
     for (var i = 0; i < maxiters; i++) {
         p = abs(p);
-        p = rodriguez(n_rot, p, glob.t*0.2);
-        p = p - normalize(vec3f(1,1,1))*sqrt(2.);
-        p = p * 2;
-        scale = scale * 2;
-        var sdf = length(p) - 1.0;
-        dist = smin(dist, sdf/scale,0.07);
+        p = rodriguez(n_rot, p, glob.t*0.08);
+        p = fold(n_fold, p);
+        p = p - normalize(vec3f(1,1,1))*1.5;
+        p = p * 2.5;
+        scale = scale * 2.5;
+        var sdf = octahedron(p, 1.0) - 0.05;
+        dist = min(dist, sdf/scale);
     }
 
     return dist;
@@ -179,7 +189,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             vec3f(0.0, verts, vertc),
         );
 
-    var p = vec3f(0.0, 0.0, 5.0);
+    var p = vec3f(0.0, 0.0, 2.5);
     var ray = get_camera_ray(pos.x, pos.y, 1.5);
 
     p = rot_y * rot_x * p;
@@ -227,8 +237,8 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     //var c = f32(iters - 10) /  f32(maxit);
     //return vec4f(c, c, c, 1.0);
 
-    //var c = f32(iters) / (f32(maxit));
+    var c = f32(iters) / (f32(maxit));
 
-    //return vec4<f32>(colormap(c), 1.0);
-    return color;
+    return vec4<f32>(colormap(c), 1.0);
+    //return color;
 }
