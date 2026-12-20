@@ -108,7 +108,7 @@ impl State {
         });
         let colormap_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor{
             label: Some("colormap buffer"),
-            contents: bytemuck::cast_slice(&[ColormapUnfirom::from_colormap(&Colormap::palette_purple_orange())]),
+            contents: bytemuck::cast_slice(&[ColormapUnfirom::from_colormap(&Colormap::purple_yellow())]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 
@@ -204,7 +204,7 @@ impl State {
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor{
             label: Some("shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("kifs.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(include_str!("volume.wgsl").into()),
         });
 
         let render_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor{
